@@ -1,0 +1,207 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+np.random.seed(42)
+
+n_rows = 1000
+
+data = {
+    'Order_ID': [f'ORD-{i}' for i in range(n_rows)],
+    'Order_Date': pd.date_range(start='2021-01-01', periods=n_rows, freq='D'),
+    'Region': np.random.choice(
+        ['North', 'South', 'East', 'West'],
+        n_rows
+    ),
+    'Category': np.random.choice(
+        ['Furniture', 'Office Supplies', 'Technology'],
+        n_rows,
+        p=[0.3, 0.5, 0.2]
+    ),
+    'Product': np.random.choice(
+        ['Chair', 'Table', 'Binder', 'Laptop', 'Phone', 'Desk'],
+        n_rows
+    ),
+    'Sales': np.random.exponential(
+        scale=500,
+        size=n_rows
+    ),
+    'Profit': np.random.normal(
+        loc=50,
+        scale=100,
+        size=n_rows
+    )
+}
+
+df = pd.DataFrame(data)
+
+df['Year'] = df['Order_Date'].dt.year
+df['Month'] = df['Order_Date'].dt.month
+
+q99 = df['Sales'].quantile(0.99)
+df = df[df['Sales'] <= q99]
+
+df.dropna(inplace=True)
+
+total_sales = df['Sales'].sum()
+total_profit = df['Profit'].sum()
+total_orders = df['Order_ID'].nunique()
+
+sales_by_year = df.groupby('Year')['Sales'].sum().reset_index()
+
+yoy_growth = sales_by_year['Sales'].pct_change() * 100
+
+top_products = (
+    df.groupby('Product')['Sales']
+    .sum()
+    .sort_values(ascending=False)
+    .head(5)
+)
+
+cat_analysis = (
+    df.groupby('Category')
+    .agg({
+        'Sales': 'sum',
+        'Profit': 'sum'
+    })
+    .reset_index()
+)
+
+cat_analysis['Profit_Margin'] = (
+    cat_analysis['Profit'] / cat_analysis['Sales']
+) * 100
+
+region_perf = (
+    df.groupby('Region')
+    .agg({
+        'Sales': 'sum',
+        'Profit': 'sum'
+    })
+    .sort_values('Sales', ascending=False)
+)
+
+print("=" * 60)
+print("CLIENT-READY SALES ANALYSIS REPORT")
+print("=" * 60)
+
+print("\nEXECUTIVE SUMMARY")
+print("-" * 30)
+
+print(f"Total Revenue : ${total_sales:,.2f}")
+print(f"Total Profit  : ${total_profit:,.2f}")
+print(f"Total Orders  : {total_orders}")
+
+print("\nYEAR-OVER-YEAR GROWTH")
+print("-" * 30)
+
+print(yoy_growth)
+
+print("\nTOP 5 PRODUCTS BY REVENUE")
+print("-" * 30)
+
+print(top_products)
+
+print("\nCATEGORY PERFORMANCE")
+print("-" * 30)
+
+print(cat_analysis.sort_values(
+    'Profit_Margin',
+    ascending=False
+))
+
+print("\nREGIONAL PERFORMANCE")
+print("-" * 30)
+
+print(region_perf)
+
+print("\nBUSINESS INSIGHTS")
+print("-" * 30)
+
+print("1. Identify high-performing products for marketing.")
+print("2. Focus on categories with high profit margins.")
+print("3. Improve strategies in low-performing regions.")
+print("4. Monitor yearly growth trends for forecasting.")
+print("5. Optimize inventory for top-selling products.")
+
+sns.set_style("whitegrid")
+
+plt.figure(figsize=(8, 5))
+
+sns.lineplot(
+    x='Year',
+    y='Sales',
+    data=sales_by_year,
+    marker='o'
+)
+
+plt.title("Yearly Revenue Trend")
+plt.xlabel("Year")
+plt.ylabel("Revenue")
+
+plt.show()
+
+plt.figure(figsize=(8, 5))
+
+top_products.plot(
+    kind='bar',
+    color='skyblue'
+)
+
+plt.title("Top 5 Products by Revenue")
+plt.xlabel("Product")
+plt.ylabel("Revenue")
+
+plt.xticks(rotation=45)
+
+plt.show()
+
+plt.figure(figsize=(8, 5))
+
+sns.barplot(
+    x='Category',
+    y='Profit_Margin',
+    data=cat_analysis
+)
+
+plt.title("Profit Margin by Category")
+plt.xlabel("Category")
+plt.ylabel("Profit Margin (%)")
+
+plt.show()
+
+plt.figure(figsize=(8, 5))
+
+region_perf['Sales'].plot(
+    kind='bar',
+    color='orange'
+)
+
+plt.title("Regional Sales Performance")
+plt.xlabel("Region")
+plt.ylabel("Sales")
+
+plt.xticks(rotation=0)
+
+plt.show()
+
+df.to_csv(
+    "cleaned_sales_data.csv",
+    index=False
+)
+
+cat_analysis.to_csv(
+    "category_analysis.csv",
+    index=False
+)
+
+region_perf.to_csv(
+    "regional_performance.csv"
+)
+
+print("\nFILES EXPORTED SUCCESSFULLY!")
+print("1. cleaned_sales_data.csv")
+print("2. category_analysis.csv")
+print("3. regional_performance.csv")
+
+print("\nPROJECT COMPLETED SUCCESSFULLY!")
